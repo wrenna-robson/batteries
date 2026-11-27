@@ -44,7 +44,13 @@ theorem foldr_assoc {op : α → α → α} [ha : Std.Associative op] {f : Fin n
 
 /-! ### clamp -/
 
-@[simp] theorem coe_clamp (n m : Nat) : (clamp n m : Nat) = min n m := rfl
+@[simp, grind =] theorem val_clamp (n m : Nat) : (clamp n m : Nat) = min n m := rfl
+
+@[deprecated (since := "2026-11-27")] alias coe_clamp := val_clamp
+
+/-! ### zero -/
+theorem val_pos {n : Nat} {a : Fin (n + 1)} (h : a ≠ 0) : 0 < a.val :=
+  Nat.pos_of_ne_zero (val_ne_of_ne h)
 
 /-! ### castSucc -/
 
@@ -74,48 +80,46 @@ theorem castSucc_lt_or_lt_succ (i : Fin (n + 1)) (j : Fin n) : j.castSucc < i �
 
 /-! ### punchOut -/
 
-/-! #### Value and endpoints -/
+/-! #### Value and case splits -/
 
 @[simp, grind =] theorem val_punchOut (p i : Fin (n + 1)) (h : i ≠ p) :
     (punchOut p i h : Nat) = if p.val < i.val then i.val - 1 else i.val := by grind [punchOut]
-
-@[simp] theorem punchOut_zero : punchOut (n := n) 0 = pred :=
-  funext fun _ => funext fun h => Fin.ext (ite_eq_left (Nat.pos_of_ne_zero (Fin.val_ne_of_ne h)))
-
-theorem punchOut_zero_apply (i : Fin (n + 1)) (h : i ≠ 0) :
-    punchOut 0 i h = pred i h := by simp
-
-@[simp] theorem punchOut_last : punchOut (last n) = castPred :=
-  funext fun _ => funext fun h =>
-    Fin.ext (ite_eq_right (Nat.not_lt.mpr (Nat.le_of_lt (val_lt_last h))))
-
-theorem punchOut_last_apply (i : Fin (n + 1)) (h : i ≠ last n) :
-    punchOut (last n) i h = castPred i h := by simp
-
-/-! #### Case splits -/
 
 theorem punchOut_of_lt {p i : Fin (n + 1)} (hip : i < p) :
     punchOut p i (Fin.ne_of_lt hip) = castPred i (ne_last_of_lt hip) :=
   Fin.ext (ite_eq_right (Nat.lt_asymm hip))
 
 theorem punchOut_of_gt {p i : Fin (n + 1)} (hpi : p < i) :
-    punchOut p i (Fin.ne_of_gt hpi) = pred i (ne_zero_of_lt hpi) := Fin.ext (ite_eq_left hpi)
+    punchOut p i (Fin.ne_of_gt hpi) = pred i (ne_zero_of_lt hpi) :=
+  Fin.ext (ite_eq_left hpi)
 
-/-! #### Pivot shifts
+/-! #### Endpoints -/
 
-Not `simp`: the gluing lemmas `punchOut_castSucc` and `punchOut_succ` fire first. -/
+theorem punchOut_zero_apply {i : Fin (n + 1)} {h : i ≠ 0} :
+    punchOut 0 i h = pred i h := punchOut_of_gt (val_pos h)
 
-theorem punchOut_succ_succ (p i : Fin (n + 1)) (h : i ≠ p) :
-    punchOut (succ p) (succ i) (mt succ_inj.mp h) = succ (punchOut p i h) := by grind
+theorem punchOut_last_apply {i : Fin (n + 1)} {h : i ≠ last n} :
+    punchOut (last n) i h = castPred i h := punchOut_of_lt (val_lt_last h)
 
-theorem punchOut_succ_zero (p : Fin (n + 1)) :
+@[simp] theorem punchOut_zero : punchOut (n := n) 0 = pred :=
+  funext fun _ => funext fun _ => punchOut_zero_apply
+
+@[simp] theorem punchOut_last : punchOut (last n) = castPred :=
+  funext fun _ => funext fun _ => punchOut_last_apply
+
+/-! #### Pivot shifts -/
+
+@[simp] theorem punchOut_succ_succ (p i : Fin (n + 1)) (h : succ i ≠ succ p) :
+    punchOut (succ p) (succ i) h = succ (punchOut p i (ne_of_apply_ne succ h)) := by grind
+
+@[simp] theorem punchOut_succ_zero (p : Fin (n + 1)) :
     punchOut (succ p) 0 (succ_ne_zero p).symm = 0 := rfl
 
-theorem punchOut_castSucc_castSucc (p i : Fin (n + 1)) (h : i ≠ p) :
-    punchOut (castSucc p) (castSucc i) (mt castSucc_inj.mp h) =
-    castSucc (punchOut p i h) := rfl
+@[simp] theorem punchOut_castSucc_castSucc (p i : Fin (n + 1)) (h : castSucc i ≠ castSucc p) :
+    punchOut (castSucc p) (castSucc i) h = castSucc (punchOut p i (ne_of_apply_ne castSucc h)) :=
+  rfl
 
-theorem punchOut_castSucc_last (p : Fin (n + 1)) :
+@[simp] theorem punchOut_castSucc_last (p : Fin (n + 1)) :
     punchOut (castSucc p) (last (n + 1)) (castSucc_ne_last p).symm = last n :=
   Fin.ext (ite_eq_left p.isLt)
 
@@ -132,34 +136,27 @@ theorem punchOut_castSucc_last (p : Fin (n + 1)) :
 
 /-! ### punchIn -/
 
-/-! #### Value and endpoints -/
+/-! #### Value and case splits -/
 
 @[simp, grind =] theorem val_punchIn (p : Fin (n + 1)) (i : Fin n) :
     (punchIn p i : Nat) = if p.val ≤ i.val then i.val + 1 else i.val := by grind [punchIn]
-
-@[simp] theorem punchIn_zero : punchIn (n := n) 0 = succ := rfl
-
-theorem punchIn_zero_apply (i : Fin n) : punchIn 0 i = succ i := by simp
-
-@[simp] theorem punchIn_last : punchIn (last n) = castSucc :=
-  funext fun i => Fin.ext (ite_eq_right (Nat.not_le.mpr i.isLt))
-
-theorem punchIn_last_apply (i : Fin n) : punchIn (last n) i = castSucc i := by simp
-
-/-! #### Missing the pivot -/
-
-theorem punchIn_ne (p : Fin (n + 1)) (i : Fin n) : punchIn p i ≠ p := by grind
-
-theorem ne_iff_exists_punchIn_eq {p i : Fin (n + 1)} : i ≠ p ↔ ∃ j, punchIn p j = i :=
-  ⟨fun h => ⟨punchOut p i h, by grind⟩, by grind⟩
-
-/-! #### Case splits -/
 
 theorem punchIn_of_lt {p : Fin (n + 1)} {i : Fin n} (h : i.val < p.val) :
     punchIn p i = castSucc i := Fin.ext (ite_eq_right (Nat.not_le.mpr h))
 
 theorem punchIn_of_le {p : Fin (n + 1)} {i : Fin n} (h : p.val ≤ i.val) :
     punchIn p i = succ i := Fin.ext (ite_eq_left h)
+
+/-! #### Endpoints -/
+
+theorem punchIn_zero_apply (i : Fin n) : punchIn 0 i = succ i := punchIn_of_le (Nat.zero_le _)
+
+theorem punchIn_last_apply (i : Fin n) : punchIn (last n) i = castSucc i :=
+  punchIn_of_lt i.is_lt
+
+@[simp] theorem punchIn_zero : punchIn (n := n) 0 = succ := funext punchIn_zero_apply
+
+@[simp] theorem punchIn_last : punchIn (last n) = castSucc := funext punchIn_last_apply
 
 /-! #### Pivot shifts -/
 
@@ -187,6 +184,10 @@ theorem punchIn_of_le {p : Fin (n + 1)} {i : Fin n} (h : p.val ≤ i.val) :
 
 /-! #### Comparison with the pivot -/
 
+theorem punchIn_ne (p : Fin (n + 1)) (i : Fin n) : punchIn p i ≠ p := by grind
+
+theorem ne_punchIn (p : Fin (n + 1)) (i : Fin n) : p ≠ punchIn p i := by grind
+
 theorem punchIn_lt_iff {p : Fin (n + 1)} {i : Fin n} :
     punchIn p i < p ↔ i.val < p.val := by grind
 
@@ -201,12 +202,10 @@ theorem le_punchIn_iff {p : Fin (n + 1)} {i : Fin n} :
 
 /-! ### pinch -/
 
-/-! #### Value -/
+/-! #### Value and case splits -/
 
 @[simp, grind =] theorem val_pinch (p : Fin n) (i : Fin (n + 1)) :
     (pinch p i : Nat) = if p.val < i.val then i.val - 1 else i.val := by grind [pinch]
-
-/-! #### Case splits and endpoints -/
 
 theorem pinch_of_le {p : Fin n} {i : Fin (n + 1)} (h : i.val ≤ p.val) :
     pinch p i = castPred i (ne_last_of_lt (b := succ p) (Nat.lt_succ_of_le h)) :=
@@ -215,12 +214,17 @@ theorem pinch_of_le {p : Fin n} {i : Fin (n + 1)} (h : i.val ≤ p.val) :
 theorem pinch_of_lt {p : Fin n} {i : Fin (n + 1)} (h : p.val < i.val) :
     pinch p i = pred i (ne_zero_of_lt (a := castSucc p) h) := Fin.ext (ite_eq_left h)
 
+/-! #### Endpoints -/
+
 theorem pred_eq_pinch_zero [NeZero n] (i : Fin (n + 1)) (h : i ≠ 0) :
-    pred i h = pinch 0 i := Fin.ext (ite_eq_left (Nat.pos_of_ne_zero (Fin.val_ne_of_ne h))).symm
+    pred i h = pinch 0 i := (pinch_of_lt (val_pos h)).symm
 
 theorem castPred_eq_pinch_last (i : Fin (n + 2)) (h : i ≠ last (n + 1)) :
-    castPred i h = pinch (last n) i :=
-  Fin.ext (ite_eq_right (Nat.not_lt.mpr (Nat.le_of_lt_succ (val_lt_last h)))).symm
+    castPred i h = pinch (last n) i := (pinch_of_le (Nat.le_of_lt_succ (val_lt_last h))).symm
+
+theorem val_pinch_zero (i : Fin (n + 2)) : (pinch 0 i).val = i.val - 1 := by grind
+
+theorem pinch_last_apply (i : Fin (n + 2)) : pinch (last n) i = clamp i.val n := by grind
 
 /-! #### Pivot shifts -/
 
@@ -237,56 +241,73 @@ theorem castPred_eq_pinch_last (i : Fin (n + 2)) (h : i ≠ last (n + 1)) :
 
 /-! #### Collapse -/
 
-@[simp] theorem pinch_castSucc_self (p : Fin n) : pinch p p.castSucc = p :=
+@[simp] theorem pinch_castSucc_self (p : Fin n) : pinch p (castSucc p) = p :=
   Fin.ext (ite_eq_right (Nat.lt_irrefl _))
-@[simp] theorem pinch_succ_self (p : Fin n) : pinch p p.succ = p :=
+
+@[simp] theorem pinch_succ_self (p : Fin n) : pinch p (succ p) = p :=
   Fin.ext (ite_eq_left (Nat.lt_succ_self _))
 
 /-! #### Surjectivity, fibres and order -/
 
 theorem exists_pinch_eq (p : Fin n) (j : Fin n) : ∃ i, pinch p i = j :=
-  ⟨(punchIn (castSucc p) j), by grind⟩
+  ⟨punchIn (castSucc p) j, by grind⟩
 
 theorem pinch_eq_pinch_iff {p : Fin n} {i j : Fin (n + 1)} :
     pinch p i = pinch p j ↔
       i = j ∨ i = castSucc p ∧ j = succ p ∨ i = succ p ∧ j = castSucc p := by grind
 
+theorem pinch_le_iff {p : Fin n} {i : Fin (n + 1)} {j : Fin n} :
+    pinch p i ≤ j ↔ i ≤ punchIn (castSucc p) j := by grind
+
+theorem le_pinch_iff {p : Fin n} {i : Fin (n + 1)} {j : Fin n} :
+    j ≤ pinch p i ↔ punchIn (succ p) j ≤ i := by grind
+
 theorem pinch_le_pinch {p : Fin n} {i j : Fin (n + 1)} :
     i ≤ j → pinch p i ≤ pinch p j := by grind
 
 theorem lt_of_pinch_lt_pinch {p : Fin n} {i j : Fin (n + 1)} :
-     pinch p i < pinch p j → i < j := by grind
+    pinch p i < pinch p j → i < j := by grind
 
 /-! ### punchIn / punchOut -/
+
+theorem ne_iff_exists_punchIn_eq {p i : Fin (n + 1)} : i ≠ p ↔ ∃ j, punchIn p j = i :=
+  ⟨fun h => ⟨punchOut p i h, by grind⟩, by grind⟩
+
+@[simp] theorem punchIn_punchOut_right (p i : Fin (n + 1)) (h : i ≠ p) :
+    punchIn p (punchOut p i h) = i := by grind
 
 @[simp] theorem punchOut_punchIn_right (p : Fin (n + 1)) (i : Fin n) :
     punchOut p (punchIn p i) (punchIn_ne p i) = i := by grind
 
-@[simp] theorem punchIn_punchOut (p i : Fin (n + 1)) (h : i ≠ p) :
-    punchIn p (punchOut p i h) = i := by grind
+/-! ### punchIn / punchOut / pinch -/
 
-/-! ### punchIn / punchOut / pinch interactions -/
-
-/-! #### Gluing: `punchOut` at a neighbour of the gap is `pinch` -/
+/-! #### Gluing -/
 
 @[simp] theorem punchOut_punchIn_left (p : Fin n) (i : Fin (n + 1)) :
-    punchOut (punchIn i p) i (punchIn_ne i p).symm = pinch p i := by grind
+    punchOut (punchIn i p) i (ne_punchIn i p) = pinch p i := by grind
 
-@[simp] theorem punchOut_castSucc (p : Fin n) (i : Fin (n + 1)) (h : i ≠ castSucc p) :
+@[simp] theorem pinch_punchOut_left (i j : Fin (n + 1)) (h : i ≠ j) :
+    pinch (punchOut j i h) j = punchOut i j h.symm := by grind
+
+theorem punchOut_castSucc (p : Fin n) (i : Fin (n + 1)) (h : i ≠ castSucc p) :
     punchOut (castSucc p) i h = pinch p i := by grind
 
-@[simp] theorem punchOut_succ (p : Fin n) (i : Fin (n + 1)) (h : i ≠ succ p) :
+theorem punchOut_succ (p : Fin n) (i : Fin (n + 1)) (h : i ≠ succ p) :
     punchOut (succ p) i h = pinch p i := by grind
+
+theorem pinch_castSucc_of_ne (p i : Fin (n + 1)) (h : i ≠ p) :
+    pinch p (castSucc i) = castSucc (punchOut p i h) := by grind
+
+theorem pinch_succ_of_ne (p i : Fin (n + 1)) (h : i ≠ p) :
+    pinch p (succ i) = succ (punchOut p i h) := by grind
 
 /-! #### Sections of `pinch` -/
 
 @[simp] theorem pinch_punchIn_castSucc (p j : Fin n) :
-    pinch p (punchIn (castSucc p) j) = j :=
-  (punchOut_castSucc p _ (punchIn_ne _ j)).symm.trans (punchOut_punchIn_right _ j)
+    pinch p (punchIn (castSucc p) j) = j := by grind
 
 @[simp] theorem pinch_punchIn_succ (p j : Fin n) :
-    pinch p (punchIn (succ p) j) = j :=
-  (punchOut_succ p _ (punchIn_ne _ j)).symm.trans (punchOut_punchIn_right _ j)
+    pinch p (punchIn (succ p) j) = j := by grind
 
 /-! #### Simplicial identities -/
 
@@ -304,20 +325,19 @@ theorem pinch_castSucc_punchIn_succ {i : Fin (n + 1)} {j : Fin n} (hji : j.val <
 
 /-! #### Pairs of distinct positions -/
 
-/-- `pinch i j` is the position of `j` once `punchIn j i` is removed, so punching that gap
-back in recovers `j`. -/
 @[simp] theorem punchIn_punchIn_pinch (j : Fin (n + 1)) (i : Fin n) :
     punchIn (punchIn j i) (pinch i j) = j := by grind
 
-/-- Describing the two distinct positions `j` and `punchIn j i` from the other one, as
-`punchIn j i` and `pinch i j`, and then back again recovers `i`. -/
 @[simp] theorem pinch_pinch_punchIn (j : Fin (n + 1)) (i : Fin n) :
     pinch (pinch i j) (punchIn j i) = i := by grind
 
-/-- Removing the two distinct positions `j` and `punchIn j i` leaves the same positions
-whichever of them is removed first. -/
 @[simp] theorem punchIn_punchIn_punchIn_pinch (j : Fin (n + 2)) (i : Fin (n + 1)) (k) :
     punchIn (punchIn j i) (punchIn (pinch i j) k) = punchIn j (punchIn i k) := by grind
+
+theorem punchOut_punchOut_punchOut (a b c : Fin (n + 2)) (hab : b ≠ a) (hac : c ≠ a)
+    (hbc : c ≠ b) :
+    punchOut (punchOut a b hab) (punchOut a c hac) (by simpa using hbc) =
+      punchOut (punchOut b a hab.symm) (punchOut b c hbc) (by simpa using hac) := by grind
 
 /-! ### sum -/
 

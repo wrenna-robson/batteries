@@ -12,7 +12,8 @@ public section
 namespace Fin
 
 /-- `min n m` as an element of `Fin (m + 1)` -/
-@[expose] def clamp (n m : Nat) : Fin (m + 1) := ⟨min n m, Nat.lt_succ_of_le (Nat.min_le_right ..)⟩
+@[expose, inline, implicit_reducible] def clamp (n m : Nat) : Fin (m + 1) :=
+  ⟨min n m, Nat.lt_succ_of_le (Nat.min_le_right ..)⟩
 
 /-- `castPred i` sends `i : Fin (n + 1)` to `Fin n` as long as i ≠ last n. -/
 @[expose, inline, implicit_reducible]
