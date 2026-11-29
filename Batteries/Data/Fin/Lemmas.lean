@@ -52,9 +52,18 @@ theorem foldr_assoc {op : α → α → α} [ha : Std.Associative op] {f : Fin n
 theorem val_pos {n : Nat} {a : Fin (n + 1)} (h : a ≠ 0) : 0 < a.val :=
   Nat.pos_of_ne_zero (val_ne_of_ne h)
 
+/-! ### succ -/
+
+attribute [simp] succ_ne_zero
+
+@[simp] theorem zero_ne_succ (i : Fin n) : 0 ≠ succ i := (succ_ne_zero i).symm
+
 /-! ### castSucc -/
 
-theorem castSucc_ne_last (i : Fin n) : castSucc i ≠ last n := Fin.ne_of_lt (castSucc_lt_last _)
+@[simp] theorem castSucc_ne_last (i : Fin n) : castSucc i ≠ last n :=
+  Fin.ne_of_lt (castSucc_lt_last _)
+
+@[simp] theorem last_ne_castSucc (i : Fin n) : last n ≠ castSucc i := (castSucc_ne_last i).symm
 
 /-! ### succ, castSucc -/
 
@@ -112,8 +121,12 @@ theorem punchOut_last_apply {i : Fin (n + 1)} {h : i ≠ last n} :
 @[simp] theorem punchOut_succ_succ (p i : Fin (n + 1)) (h : succ i ≠ succ p) :
     punchOut (succ p) (succ i) h = succ (punchOut p i (ne_of_apply_ne succ h)) := by grind
 
-@[simp] theorem punchOut_succ_zero (p : Fin (n + 1)) :
-    punchOut (succ p) 0 (succ_ne_zero p).symm = 0 := rfl
+@[simp] theorem punchOut_zero_right (p : Fin (n + 1)) (h : 0 ≠ p) :
+    haveI : NeZero n := ⟨by grind⟩
+    punchOut p 0 h = 0 := rfl
+
+theorem punchOut_succ_zero (p : Fin (n + 1)) :
+    punchOut (succ p) 0 (succ_ne_zero p).symm = 0 := by simp
 
 @[simp] theorem punchOut_castSucc_castSucc (p i : Fin (n + 1)) (h : castSucc i ≠ castSucc p) :
     punchOut (castSucc p) (castSucc i) h = castSucc (punchOut p i (ne_of_apply_ne castSucc h)) :=
@@ -163,7 +176,10 @@ theorem punchIn_last_apply (i : Fin n) : punchIn (last n) i = castSucc i :=
 @[simp] theorem punchIn_succ_succ (p : Fin (n + 1)) (i : Fin n) :
     punchIn (succ p) (succ i) = succ (punchIn p i) := by grind
 
-@[simp] theorem punchIn_succ_zero (p : Fin (n + 1)) : punchIn (succ p) 0 = 0 := rfl
+@[simp] theorem punchIn_zero_right [NeZero n] (p : Fin (n + 1)) (hp : p ≠ 0) :
+    punchIn p 0 = 0 := by grind
+
+theorem punchIn_succ_zero (p : Fin (n + 1)) : punchIn (succ p) 0 = 0 := by simp
 
 @[simp] theorem punchIn_castSucc_castSucc (p : Fin (n + 1)) (i : Fin n) :
     punchIn (castSucc p) (castSucc i) = castSucc (punchIn p i) := rfl
@@ -231,7 +247,11 @@ theorem pinch_last_apply (i : Fin (n + 2)) : pinch (last n) i = clamp i.val n :=
 @[simp] theorem pinch_succ_succ (p : Fin n) (i : Fin (n + 1)) :
     pinch (succ p) (succ i) = succ (pinch p i) := by grind
 
-@[simp] theorem pinch_succ_zero (p : Fin n) : pinch (succ p) 0 = 0 := rfl
+@[simp] theorem pinch_zero_right (p : Fin n) :
+  haveI : NeZero n := ⟨Nat.ne_zero_of_lt p.isLt⟩
+  pinch p 0 = 0 := rfl
+
+theorem pinch_succ_zero (p : Fin n) : pinch (succ p) 0 = 0 := by simp
 
 @[simp] theorem pinch_castSucc_castSucc (p : Fin n) (i : Fin (n + 1)) :
     pinch (castSucc p) (castSucc i) = castSucc (pinch p i) := rfl
