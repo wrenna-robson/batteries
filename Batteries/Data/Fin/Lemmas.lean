@@ -104,17 +104,17 @@ theorem punchOut_of_gt {p i : Fin (n + 1)} (hpi : p < i) :
 
 /-! #### Endpoints -/
 
-theorem punchOut_zero_apply {i : Fin (n + 1)} {h : i ≠ 0} :
+theorem punchOut_zero_apply (i : Fin (n + 1)) (h : i ≠ 0) :
     punchOut 0 i h = pred i h := punchOut_of_gt (val_pos h)
 
-theorem punchOut_last_apply {i : Fin (n + 1)} {h : i ≠ last n} :
+theorem punchOut_last_apply (i : Fin (n + 1)) (h : i ≠ last n) :
     punchOut (last n) i h = castPred i h := punchOut_of_lt (val_lt_last h)
 
 @[simp] theorem punchOut_zero : punchOut (n := n) 0 = pred :=
-  funext fun _ => funext fun _ => punchOut_zero_apply
+  funext fun i => funext fun h => punchOut_zero_apply i h
 
 @[simp] theorem punchOut_last : punchOut (last n) = castPred :=
-  funext fun _ => funext fun _ => punchOut_last_apply
+  funext fun i => funext fun h => punchOut_last_apply i h
 
 /-! #### Pivot shifts -/
 
@@ -132,9 +132,13 @@ theorem punchOut_succ_zero (p : Fin (n + 1)) :
     punchOut (castSucc p) (castSucc i) h = castSucc (punchOut p i (ne_of_apply_ne castSucc h)) :=
   rfl
 
-@[simp] theorem punchOut_castSucc_last (p : Fin (n + 1)) :
-    punchOut (castSucc p) (last (n + 1)) (castSucc_ne_last p).symm = last n :=
-  Fin.ext (ite_eq_left p.isLt)
+@[simp] theorem punchOut_last_right (p : Fin (n + 1)) (h : last n ≠ p) :
+    haveI : NeZero n := ⟨by grind⟩
+    punchOut p (last n) h = rev 0 :=
+  Fin.ext (by have := val_lt_last h.symm; simp [val_punchOut, val_rev]; omega)
+
+theorem punchOut_castSucc_last (p : Fin (n + 1)) :
+    punchOut (castSucc p) (last (n + 1)) (castSucc_ne_last p).symm = last n := by simp
 
 /-! #### Injectivity and order -/
 
@@ -184,8 +188,11 @@ theorem punchIn_succ_zero (p : Fin (n + 1)) : punchIn (succ p) 0 = 0 := by simp
 @[simp] theorem punchIn_castSucc_castSucc (p : Fin (n + 1)) (i : Fin n) :
     punchIn (castSucc p) (castSucc i) = castSucc (punchIn p i) := rfl
 
-@[simp] theorem punchIn_castSucc_last (p : Fin (n + 1)) :
-    punchIn (castSucc p) (last n) = last (n + 1) := Fin.ext (ite_eq_left (Nat.le_of_lt_succ p.isLt))
+@[simp] theorem punchIn_last_right (p : Fin (n + 2)) (hp : p ≠ last (n + 1)) :
+    punchIn p (last n) = last (n + 1) := punchIn_of_le (Nat.le_of_lt_succ (val_lt_last hp))
+
+theorem punchIn_castSucc_last (p : Fin (n + 1)) :
+    punchIn (castSucc p) (last n) = last (n + 1) := by simp
 
 /-! #### Injectivity and order -/
 
@@ -232,11 +239,11 @@ theorem pinch_of_lt {p : Fin n} {i : Fin (n + 1)} (h : p.val < i.val) :
 
 /-! #### Endpoints -/
 
-theorem pred_eq_pinch_zero [NeZero n] (i : Fin (n + 1)) (h : i ≠ 0) :
-    pred i h = pinch 0 i := (pinch_of_lt (val_pos h)).symm
+theorem pinch_zero_eq_pred [NeZero n] (i : Fin (n + 1)) (h : i ≠ 0) :
+    pinch 0 i = pred i h := pinch_of_lt (val_pos h)
 
-theorem castPred_eq_pinch_last (i : Fin (n + 2)) (h : i ≠ last (n + 1)) :
-    castPred i h = pinch (last n) i := (pinch_of_le (Nat.le_of_lt_succ (val_lt_last h))).symm
+theorem pinch_last_eq_castPred (i : Fin (n + 2)) (h : i ≠ last (n + 1)) :
+    pinch (last n) i = castPred i h := pinch_of_le (Nat.le_of_lt_succ (val_lt_last h))
 
 theorem val_pinch_zero (i : Fin (n + 2)) : (pinch 0 i).val = i.val - 1 := by grind
 
@@ -248,16 +255,19 @@ theorem pinch_last_apply (i : Fin (n + 2)) : pinch (last n) i = clamp i.val n :=
     pinch (succ p) (succ i) = succ (pinch p i) := by grind
 
 @[simp] theorem pinch_zero_right (p : Fin n) :
-  haveI : NeZero n := ⟨Nat.ne_zero_of_lt p.isLt⟩
-  pinch p 0 = 0 := rfl
+    haveI : NeZero n := ⟨Nat.ne_zero_of_lt p.isLt⟩
+    pinch p 0 = 0 := rfl
 
 theorem pinch_succ_zero (p : Fin n) : pinch (succ p) 0 = 0 := by simp
 
 @[simp] theorem pinch_castSucc_castSucc (p : Fin n) (i : Fin (n + 1)) :
     pinch (castSucc p) (castSucc i) = castSucc (pinch p i) := rfl
 
-@[simp] theorem pinch_castSucc_last (p : Fin n) :
-    pinch (castSucc p) (last (n + 1)) = last n := Fin.ext (ite_eq_left (Nat.lt_succ_of_lt p.isLt))
+@[simp] theorem pinch_last_right (p : Fin n) :
+    haveI : NeZero n := ⟨Nat.ne_zero_of_lt p.isLt⟩
+    pinch p (last n) = rev 0 := Fin.ext (by simp [val_pinch, val_rev])
+
+theorem pinch_castSucc_last (p : Fin n) : pinch (castSucc p) (last (n + 1)) = last n := by simp
 
 /-! #### Collapse -/
 
