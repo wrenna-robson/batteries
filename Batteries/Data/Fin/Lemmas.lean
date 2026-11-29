@@ -44,9 +44,7 @@ theorem foldr_assoc {op : α → α → α} [ha : Std.Associative op] {f : Fin n
 
 /-! ### clamp -/
 
-@[simp, grind =] theorem val_clamp (n m : Nat) : (clamp n m : Nat) = min n m := rfl
-
-@[deprecated (since := "2026-11-27")] alias coe_clamp := val_clamp
+@[simp] theorem coe_clamp (n m : Nat) : (clamp n m : Nat) = min n m := rfl
 
 /-! ### zero -/
 theorem val_pos {n : Nat} {a : Fin (n + 1)} (h : a ≠ 0) : 0 < a.val :=
@@ -247,7 +245,7 @@ theorem pinch_last_eq_castPred (i : Fin (n + 2)) (h : i ≠ last (n + 1)) :
 
 theorem val_pinch_zero (i : Fin (n + 2)) : (pinch 0 i).val = i.val - 1 := by grind
 
-theorem pinch_last_apply (i : Fin (n + 2)) : pinch (last n) i = clamp i.val n := by grind
+theorem pinch_last_apply (i : Fin (n + 2)) : pinch (last n) i = clamp i.val n := by grind [coe_clamp]
 
 /-! #### Pivot shifts -/
 
